@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# environment files
+.env
+.env.*
+!.env.example
+
+# logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VSCode
+.vscode/
+
+# package locks (optional if using npm only)
+npm-debug.log*
+
+# build/cache
+dist/
+.cache/
+
+# temp
+tmp/
+temp/

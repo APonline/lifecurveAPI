@@ -1,0 +1,9 @@
+{
+  "boardSize": 28,
+  "passGoTaxPerTeam": 1,
+  "gameLengths": [
+    { "key": "short", "label": "Short Game", "turns": 50 },
+    { "key": "long", "label": "Long Game", "turns": 100 }
+  ],
+  "stances": ["FL", "L", "C", "R", "FR"]
+}

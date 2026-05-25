@@ -1,0 +1,13 @@
+{
+  "note": "Starter shared card definitions. Keep frontend cards synced here later.",
+  "Policy": [
+    { "title": "Universal Healthcare", "individual": 1, "community": 4, "lean": "L" },
+    { "title": "Tax Cuts", "individual": 4, "community": -2, "lean": "R" },
+    { "title": "Four-Day Work Week", "individual": 4, "community": 2, "lean": "L" }
+  ],
+  "Quiz": [
+    { "title": "Fascism", "individual": -2, "community": -3, "lean": "FR" },
+    { "title": "Mutual Aid", "individual": 1, "community": 4, "lean": "L" },
+    { "title": "Technocracy", "individual": 1, "community": 2, "lean": "C" }
+  ]
+}
