@@ -175,6 +175,13 @@ export function createLifeCurveServer() {
             if (remote) {
                 return {
                     ...player,
+                    // Claimed-player profile fields are authoritative on the remote session.
+                    // This prevents a delayed/stale host lobby snapshot from reverting a
+                    // player's name or stance after they edit their own slot.
+                    name: remote.name || player.name,
+                    stanceIndex: Number.isInteger(remote.stanceIndex)
+                        ? remote.stanceIndex
+                        : player.stanceIndex,
                     connectionType: "remote",
                     isAI: false,
                     connected: Boolean(remote.connected),
@@ -405,6 +412,7 @@ export function createLifeCurveServer() {
             const remotePlayer = {
                 playerId: numericPlayerId,
                 name: String(name || slot.name || `Player ${numericPlayerId}`).slice(0, 120),
+                stanceIndex: Number.isInteger(Number(slot.stanceIndex)) ? Number(slot.stanceIndex) : 2,
                 socketId: socket.id,
                 connected: true,
                 tokenHash: reconnectTokenHash,
@@ -471,6 +479,9 @@ export function createLifeCurveServer() {
             room.remotePlayers.set(numericPlayerId, {
                 playerId: numericPlayerId,
                 name: existing?.name || statePlayer?.name || `Player ${numericPlayerId}`,
+                stanceIndex: Number.isInteger(existing?.stanceIndex)
+                    ? existing.stanceIndex
+                    : (Number.isInteger(Number(statePlayer?.stanceIndex)) ? Number(statePlayer.stanceIndex) : 2),
                 socketId: socket.id,
                 connected: true,
                 tokenHash: expectedHash,
@@ -538,8 +549,9 @@ export function createLifeCurveServer() {
                 Number(player.id) === numericPlayerId ? { ...player, ...allowed } : player
             );
             const remote = room.remotePlayers.get(numericPlayerId);
-            if (remote && allowed.name) {
-                remote.name = allowed.name;
+            if (remote) {
+                if (allowed.name) remote.name = allowed.name;
+                if (Number.isInteger(allowed.stanceIndex)) remote.stanceIndex = allowed.stanceIndex;
                 remote.lastSeenAt = new Date().toISOString();
                 room.remotePlayers.set(numericPlayerId, remote);
             }

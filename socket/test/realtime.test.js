@@ -254,3 +254,65 @@ test("multiplayer authority, atomic voting, roll dedupe, and reconnect", async (
         true
     );
 });
+
+test("remote profile updates survive stale host lobby snapshots", async (t) => {
+    const service = createLifeCurveServer();
+    const address = await service.listen(0, "127.0.0.1");
+    const url = `http://127.0.0.1:${address.port}`;
+    const sockets = [];
+
+    t.after(async () => {
+        sockets.forEach((socket) => socket.disconnect());
+        await service.close();
+    });
+
+    const host = await connectClient(url);
+    const player2 = await connectClient(url);
+    sockets.push(host, player2);
+
+    const players = [
+        { id: 1, name: "Host", stanceIndex: 2, connectionType: "host", isAI: false, connected: true },
+        { id: 2, name: "Player 2", stanceIndex: 2, connectionType: "open", isAI: false },
+    ];
+
+    const joined = await emitAck(host, "host:join", {
+        roomCode: "PROFILE",
+        gameState: baseState(players),
+    });
+    assert.equal(joined.success, true);
+
+    const claimed = await emitAck(player2, "player:claim", {
+        roomCode: "PROFILE",
+        playerId: 2,
+        name: "Player 2",
+    });
+    assert.equal(claimed.success, true);
+
+    const hostProfileEvent = once(host, "game:state");
+    const updated = await emitAck(player2, "player:update", {
+        roomCode: "PROFILE",
+        playerId: 2,
+        updates: { name: "duder", stanceIndex: 4 },
+    });
+    assert.equal(updated.success, true);
+
+    const profileState = await hostProfileEvent;
+    assert.equal(profileState.state.players[1].name, "duder");
+    assert.equal(profileState.state.players[1].stanceIndex, 4);
+
+    // Simulate the exact race that caused the live bug: a delayed host lobby
+    // snapshot still contains the pre-edit name/stance. The remote player's
+    // authoritative profile must not be reverted by that stale snapshot.
+    const staleUpdate = await emitAck(host, "lobby:update", {
+        roomCode: "PROFILE",
+        players,
+    });
+    assert.equal(staleUpdate.success, true);
+
+    const finalPlayer = service.rooms.get("PROFILE").gameState.state.players[1];
+    assert.equal(finalPlayer.name, "duder");
+    assert.equal(finalPlayer.stanceIndex, 4);
+    assert.equal(finalPlayer.connectionType, "remote");
+    assert.equal(finalPlayer.connected, true);
+});
+
