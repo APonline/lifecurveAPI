@@ -1,15 +1,17 @@
 {
-    "name": "lifecurve-socket-server",
-    "version": "1.0.0",
-    "type": "module",
-    "scripts": {
-        "start": "node server.js",
-        "dev": "node server.js"
-    },
-    "dependencies": {
-        "cors": "^2.8.5",
-        "dotenv": "^16.4.7",
-        "express": "^4.21.2",
-        "socket.io": "^4.8.1"
-    }
+  "name": "lifecurve-socket-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test test/*.test.js",
+    "check": "npm test"
+  },
+  "dependencies": {
+    "cors": "2.8.6",
+    "dotenv": "16.6.1",
+    "express": "4.22.2",
+    "socket.io": "4.8.3"
+  }
 }

@@ -1,23 +1,17 @@
 <?php
-
-require_once("../config/db.php");
+require_once __DIR__ . '/../config/bootstrap.php';
 
 try {
+    $pdo = Database::getConnection();
+    $result = $pdo->query('SELECT 1 AS ok')->fetch();
 
-    $stmt = $pdo->query("SELECT NOW() AS server_time");
-    $result = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    echo json_encode([
-        "success" => true,
-        "message" => "DB Connected",
-        "time" => $result["server_time"]
+    Response::json([
+        'success' => true,
+        'database' => ((int)($result['ok'] ?? 0) === 1) ? 'connected' : 'unexpected response',
     ]);
-
-} catch(Exception $e){
-
-    echo json_encode([
-        "success"=>false,
-        "error"=>$e->getMessage()
-    ]);
-
+} catch (Throwable $error) {
+    Response::json([
+        'success' => false,
+        'error' => publicError($error, 'Database connection failed.'),
+    ], 500);
 }

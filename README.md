@@ -1,81 +1,74 @@
-# LifeCurve Server Starter
+# LifeCurve API + Realtime Server
 
-This is the starter backend/server-side structure for LifeCurve.
+LifeCurve uses two backend pieces:
 
-It includes:
+- `api/`, `classes/`, `config/`, `database/`: PHP + MySQL persistence/API.
+- `socket/`: Node + Socket.IO realtime multiplayer authority.
 
-- PHP/MySQL API files for DreamHost/LAMP hosting
-- SQL schema
-- shared JSON data files
-- a placeholder Socket.IO server for future realtime sessions
+The browser APP is a separate Vite/React project. Game cards and board content live in the APP; the API no longer carries a second stale copy of that data.
 
-## Local/DreamHost PHP API
+## PHP API setup
 
-Upload the `api`, `config`, `classes`, and `shared` folders to your PHP host.
+Create the database from `database/schema.sql`.
 
-Recommended public structure on DreamHost:
+Configure database credentials with environment variables:
 
-```txt
-lifecurve.yourdomain.com/
-    index.html
-    assets/
-    api/
-    config/
-    classes/
-    shared/
+```text
+DB_HOST
+DB_PORT=3306
+DB_NAME
+DB_USER
+DB_PASSWORD
+DB_CHARSET=utf8mb4
 ```
 
-For safety, on a real production setup you would ideally move `config` outside the public web root.
+For shared hosting where setting environment variables is awkward, copy `config/db.local.php.example` to `config/db.local.php` and fill it in on the server. `db.local.php` is ignored by Git and must never be committed.
 
-## Configure DB
+Optional browser-origin settings:
 
-Edit:
-
-```txt
-config/db.php
+```text
+FRONTEND_ORIGIN=https://your-app.example
+API_ALLOWED_ORIGINS=https://another-app.example,https://preview.example
 ```
 
-Set your DreamHost MySQL host, database name, username, and password.
+`X-LifeCurve-Host-Token` is allowed by CORS and is required to mutate newly created games. The plaintext host token is returned once at game creation and stored by the APP; the database stores only its SHA-256 hash.
 
-## API Endpoints
+### Endpoints
 
-```txt
+```text
 api/create-game.php
 api/save-game.php
-api/load-game.php?public_code=XXXXXX
+api/load-game.php?public_code=XXXXXXXX
 api/finish-game.php
 api/global-stats.php
+api/test-db.php
 ```
 
-## Future Socket Server
+`finish-game.php` is idempotent for aggregate stats: retrying the completion call does not double-count the game.
 
-The `socket/` folder is meant for Render/Railway/Fly/VPS, not DreamHost shared hosting.
+## Socket server setup
 
 ```bash
 cd socket
-npm install
-npm run dev
+npm ci
+npm test
+npm start
 ```
 
+Environment variables:
 
-# LifeCurve API
-
-Backend API and multiplayer socket server for LifeCurve.
-
-## Components
-
-- PHP API endpoints
-- Database access
-- Save/load game state
-- Multiplayer socket server (Socket.io)
-
-## Structure
-
-```txt
-api/
-classes/
-config/
-database/
-shared/
-socket/
+```text
+PORT=3001
+FRONTEND_ORIGIN=https://your-app.example
+LOCAL_ORIGIN=http://localhost:5173
+SOCKET_ALLOWED_ORIGINS=
+ROOM_TTL_MS=21600000
 ```
+
+The realtime server is authoritative for room membership and player intents. Remote clients cannot publish full game snapshots. Players submit atomic roll/vote/profile intents; the host is the only client allowed to advance the game engine and publish full state.
+
+Rooms are in memory and are recoverable after a socket-server restart when the host reconnects with its persisted game state. Fully disconnected rooms expire after `ROOM_TTL_MS` (six hours by default).
+
+## Security note
+
+Older versions of this project committed a database credential in `config/db.php`. Rotate that database password before deploying this version. This codebase no longer contains the credential in source, but rotation is still required because previous copies/history may contain it.

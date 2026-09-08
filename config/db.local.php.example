@@ -1,0 +1,10 @@
+<?php
+// Copy this file to db.local.php on the server. Never commit db.local.php.
+return [
+    'host' => 'your-mysql-host',
+    'port' => '3306',
+    'database' => 'lifecurve',
+    'username' => 'lifecurve_user',
+    'password' => 'replace-me',
+    'charset' => 'utf8mb4',
+];

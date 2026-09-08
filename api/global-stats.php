@@ -11,6 +11,6 @@ try {
 } catch (Throwable $error) {
     Response::json([
         'success' => false,
-        'error' => $error->getMessage(),
+        'error' => publicError($error, 'Unable to load global stats.'),
     ], 500);
 }
